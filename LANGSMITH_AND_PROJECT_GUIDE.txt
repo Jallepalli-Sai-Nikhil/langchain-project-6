@@ -23,7 +23,8 @@ Activate `.venv` in Command Prompt (cmd):
   .venv\Scripts\activate.bat
 
 Configure environment variables:
-  Copy `.env.example` to `.env` and fill in your keys.
+  Copy `.env.exam
+  ple` to `.env` and fill in your keys.
 
 Run the FastAPI server:
   .venv\Scripts\python.exe -m uvicorn langchain_project_6.main:app --reload
@@ -72,19 +73,14 @@ Compared to earlier basic LangChain scripts, this project introduces:
      an exception, it automatically falls back to `fallback_chain`.
 
 7) Prompt Registry (LangSmith Prompt Hub)
-   - `services/langsmith_service.py` initializes a cached `langsmith.Client`.
    - `LANGSMITH_PROMPT_ENABLED=true` pulls the prompt template dynamically from LangSmith
-     using `Client.pull_prompt(...)`, falling back cleanly to `LOCAL_SYSTEM_PROMPT`
+     using `langsmith.Client.pull_prompt(...)`, falling back cleanly to `LOCAL_SYSTEM_PROMPT`
      if disabled or unreachable.
 
-8) Prompt Versioning & Trace Tagging
+8) Prompt Versioning
    - `LANGSMITH_PROMPT_VERSION` in `.env` / `core/config.py` pins a specific LangSmith prompt
      tag or commit hash (`<LANGSMITH_PROMPT_NAME>:<LANGSMITH_PROMPT_VERSION>`), enabling
      safe prompt rollouts and rollbacks without code edits.
-   - `ResponseService.answer` is wrapped with `@traceable` and passes `session_id`, `order_id`,
-     `prompt_source`, `prompt_name`, and `prompt_version` as LangSmith run metadata/tags.
-   - You can also push/tag the local prompt directly to LangSmith via CLI:
-       .venv\Scripts\python.exe -m langchain_project_6.services.langsmith_service --tag v1
 
 
 3. HOW TO SET UP LANGSMITH (TRACING + PROMPT REGISTRY + VERSIONING)
@@ -101,11 +97,7 @@ Step 2: Create a Tracing Project
 Step 3: Create & Version Your Prompt in Prompt Hub (Optional if using local prompt)
   1. In LangSmith left sidebar, open "Prompts" -> "+ New Prompt".
   2. Set the prompt type to Chat Prompt.
-  3. Or push and tag the local prompt directly in one command (after filling `.env`):
-       .venv\Scripts\python.exe -m langchain_project_6.services.langsmith_service --tag v1
-
-  4. Manual Prompt Hub setup (if creating in the web UI instead):
-     Add three messages matching the app's input variables:
+  3. Add three messages matching the app's input variables:
      - System message:
          Use the text of `LOCAL_SYSTEM_PROMPT` from `src/langchain_project_6/services/prompt_service.py`,
          keeping `{order_context}` in the system message.
@@ -113,8 +105,10 @@ Step 3: Create & Version Your Prompt in Prompt Hub (Optional if using local prom
          variable name = `history`
      - Human message:
          `{question}`
-     Save/Commit as `order-helper-prompt` (note any workspace handle prefix, e.g. `your-handle/order-helper-prompt`).
-     Tag the commit (e.g. `v1` or `prod`) or copy the commit hash for `LANGSMITH_PROMPT_VERSION`.
+  4. Save/Commit the prompt as `order-helper-prompt` (if your workspace requires a handle/prefix,
+     note the full handle such as `your-handle/order-helper-prompt`).
+  5. Optional versioning: After saving, tag a commit (e.g. `v1` or `prod`) or copy the commit hash.
+     You can put that tag/hash into `LANGSMITH_PROMPT_VERSION`.
 
 Step 4: Update `.env`
   Copy `.env.example` to `.env` and set:
@@ -124,8 +118,6 @@ Step 4: Update `.env`
     LANGSMITH_TRACING=true
     LANGSMITH_API_KEY=<your LangSmith API key>
     LANGSMITH_PROJECT=order-helper-ai
-    LANGSMITH_ENDPOINT=                   (optional; leave empty for default US cloud)
-    LANGSMITH_WORKSPACE_ID=               (optional; only if using an org-scoped API key)
     LANGSMITH_PROMPT_ENABLED=true
     LANGSMITH_PROMPT_NAME=order-helper-prompt
     LANGSMITH_PROMPT_VERSION=v1           (or leave empty for latest)
