@@ -1,0 +1,28 @@
+[project]
+name = "langchain-project-6"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Jallepalli Sai Nikhil", email = "sainikhil.jallepalli@gmail.com" }
+]
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi",
+    "httpx",
+    "jinja2",
+    "langchain",
+    "langchain-google-genai",
+    "langsmith",
+    "pydantic",
+    "pydantic-settings>=2.15.0",
+    "python-dotenv",
+    "uvicorn",
+]
+
+[project.scripts]
+langchain-project-6 = "langchain_project_6:main"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"

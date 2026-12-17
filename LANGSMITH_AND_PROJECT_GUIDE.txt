@@ -1,0 +1,147 @@
+========================================================================
+ORDER HELPER AI (langchain-project-6)
+Virtual Environment, New Features, and LangSmith Setup Guide
+========================================================================
+
+1. VIRTUAL ENVIRONMENT (.venv) SETUP & COMMANDS
+------------------------------------------------------------------------
+This project uses Python >= 3.10 and `uv` (with `pyproject.toml` and `uv.lock`).
+
+Create and sync the virtual environment:
+  uv sync
+
+(Alternative with pip if you do not use uv:)
+  python -m venv .venv
+  .venv\Scripts\activate
+  pip install -r requirements.txt
+  pip install -e .
+
+Activate `.venv` in Windows PowerShell:
+  .venv\Scripts\Activate.ps1
+
+Activate `.venv` in Command Prompt (cmd):
+  .venv\Scripts\activate.bat
+
+Configure environment variables:
+  Copy `.env.example` to `.env` and fill in your keys.
+
+Run the FastAPI server:
+  .venv\Scripts\python.exe -m uvicorn langchain_project_6.main:app --reload
+  (or: uv run uvicorn langchain_project_6.main:app --reload)
+
+Open in browser:
+  http://127.0.0.1:8000
+
+
+2. FEATURES & NEW CONCEPTS IN THIS PROJECT
+------------------------------------------------------------------------
+Compared to earlier basic LangChain scripts, this project introduces:
+
+1) Web UI (FastAPI + Jinja2 + Vanilla JS/CSS)
+   - `src/langchain_project_6/templates/index.html`, `static/css/style.css`, `static/js/app.js`
+   - Order sidebar loaded from `GET /api/orders`, live order detail bar,
+     interactive chat panel (`POST /api/chat`), and Clear Chat (`DELETE /api/sessions/{session_id}`).
+
+2) Multi-Turn Conversation Thread & In-Memory Message History
+   - `repositories/conversation_repository.py` stores `dict[str, list[BaseMessage]]` per `session_id`.
+   - `services/conversation_service.py` and `services/state.py` persist `HumanMessage` and `AIMessage`
+     across turns and inject them via `MessagesPlaceholder(variable_name="history")`.
+   - `api/routes/sessions.py` exposes `GET /api/sessions/{session_id}` and `DELETE /api/sessions/{session_id}`.
+
+3) Grounding Constraints & Input/Output Guardrails
+   - System prompt rules (`services/prompt_service.py`) forbid inventing dates, tracking IDs,
+     or claiming orders were changed, cancelled, or refunded.
+   - Request validation (`schemas/chat.py`) enforces `message` length 1..2000.
+   - Structured output (`OrderAssistantOutput` in `llm/chain.py`) enforces typed JSON fields:
+     `answer`, `status`, and `needs_human_support`.
+   - Model parameters in `core/config.py`: `TEMPERATURE=0.2`, `MAX_OUTPUT_TOKENS=500`.
+
+4) Abstention & Human Support Handoff
+   - Prompt rules force the assistant to admit when fields (e.g., `expected_delivery` or `tracking_id`)
+     are missing, explain limitations for unsupported actions, redirect off-topic queries,
+     and set `needs_human_support = true` when human intervention is needed.
+   - The UI displays a "Human support recommended" badge when `needs_human_support` is true.
+
+5) Stop Sequences
+   - Configurable via `STOP_SEQUENCES` in `.env` / `core/config.py` (comma-separated).
+   - Applied via `.bind(stop=...)` in `llm/chain.py` when non-empty.
+
+6) Fallback Model Resilience
+   - `llm/model_factory.py` creates cached `PRIMARY_MODEL` and `FALLBACK_MODEL` clients.
+   - `llm/chain.py` wraps invocation in `invoke_with_fallback`: if `primary_chain` raises
+     an exception, it automatically falls back to `fallback_chain`.
+
+7) Prompt Registry (LangSmith Prompt Hub)
+   - `services/langsmith_service.py` initializes a cached `langsmith.Client`.
+   - `LANGSMITH_PROMPT_ENABLED=true` pulls the prompt template dynamically from LangSmith
+     using `Client.pull_prompt(...)`, falling back cleanly to `LOCAL_SYSTEM_PROMPT`
+     if disabled or unreachable.
+
+8) Prompt Versioning & Trace Tagging
+   - `LANGSMITH_PROMPT_VERSION` in `.env` / `core/config.py` pins a specific LangSmith prompt
+     tag or commit hash (`<LANGSMITH_PROMPT_NAME>:<LANGSMITH_PROMPT_VERSION>`), enabling
+     safe prompt rollouts and rollbacks without code edits.
+   - `ResponseService.answer` is wrapped with `@traceable` and passes `session_id`, `order_id`,
+     `prompt_source`, `prompt_name`, and `prompt_version` as LangSmith run metadata/tags.
+   - You can also push/tag the local prompt directly to LangSmith via CLI:
+       .venv\Scripts\python.exe -m langchain_project_6.services.langsmith_service --tag v1
+
+
+3. HOW TO SET UP LANGSMITH (TRACING + PROMPT REGISTRY + VERSIONING)
+------------------------------------------------------------------------
+Step 1: Create a LangSmith Account & API Key
+  1. Go to https://smith.langchain.com/ and sign in.
+  2. Open Settings (bottom-left gear icon) -> API Keys -> Create API Key.
+  3. Copy the API key (starts with `lsv2_pt_...` or `ls__...`).
+
+Step 2: Create a Tracing Project
+  1. In LangSmith, go to Tracing Projects -> New Project (or let it auto-create on first run).
+  2. Name it `order-helper-ai` (or any name you prefer).
+
+Step 3: Create & Version Your Prompt in Prompt Hub (Optional if using local prompt)
+  1. In LangSmith left sidebar, open "Prompts" -> "+ New Prompt".
+  2. Set the prompt type to Chat Prompt.
+  3. Or push and tag the local prompt directly in one command (after filling `.env`):
+       .venv\Scripts\python.exe -m langchain_project_6.services.langsmith_service --tag v1
+
+  4. Manual Prompt Hub setup (if creating in the web UI instead):
+     Add three messages matching the app's input variables:
+     - System message:
+         Use the text of `LOCAL_SYSTEM_PROMPT` from `src/langchain_project_6/services/prompt_service.py`,
+         keeping `{order_context}` in the system message.
+     - Message Placeholder:
+         variable name = `history`
+     - Human message:
+         `{question}`
+     Save/Commit as `order-helper-prompt` (note any workspace handle prefix, e.g. `your-handle/order-helper-prompt`).
+     Tag the commit (e.g. `v1` or `prod`) or copy the commit hash for `LANGSMITH_PROMPT_VERSION`.
+
+Step 4: Update `.env`
+  Copy `.env.example` to `.env` and set:
+    GOOGLE_API_KEY=<your Gemini API key>
+    PRIMARY_MODEL=gemini-2.5-flash        (or whichever Gemini model your key has access to)
+    FALLBACK_MODEL=gemini-2.5-flash-lite
+    LANGSMITH_TRACING=true
+    LANGSMITH_API_KEY=<your LangSmith API key>
+    LANGSMITH_PROJECT=order-helper-ai
+    LANGSMITH_ENDPOINT=                   (optional; leave empty for default US cloud)
+    LANGSMITH_WORKSPACE_ID=               (optional; only if using an org-scoped API key)
+    LANGSMITH_PROMPT_ENABLED=true
+    LANGSMITH_PROMPT_NAME=order-helper-prompt
+    LANGSMITH_PROMPT_VERSION=v1           (or leave empty for latest)
+
+
+4. WHAT TO GIVE BACK TO ME AFTER YOU SET UP LANGSMITH
+------------------------------------------------------------------------
+Once you finish the steps above, reply with the following (or paste into `.env` directly
+and tell me it is ready):
+
+  1. Confirmation that `.env` has your `GOOGLE_API_KEY` (or share a test key if you want me to run it).
+  2. Your `LANGSMITH_API_KEY` (only if you want me to test tracing/prompt pulling from here;
+     if you put it in `.env` yourself, just tell me "LANGSMITH_API_KEY is set in .env").
+  3. Your exact `LANGSMITH_PROJECT` name (default: `order-helper-ai`).
+  4. Your exact `LANGSMITH_PROMPT_NAME` (include the owner/workspace prefix if LangSmith gave one,
+     e.g. `my-org/order-helper-prompt`).
+  5. Your `LANGSMITH_PROMPT_VERSION` tag or commit hash (e.g. `v1`, `prod`, or blank for latest).
+  6. Whether you want `STOP_SEQUENCES` set to any specific strings, and which Gemini model IDs
+     your Google API key supports (`PRIMARY_MODEL`, `FALLBACK_MODEL`).

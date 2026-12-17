@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Order Helper AI</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h1>Order Helper AI</h1>
+        <p class="subtitle">Select an order to ask support questions</p>
+      </div>
+      <div id="orders-list" class="orders-list">
+        <p class="muted">Loading orders...</p>
+      </div>
+    </aside>
+
+    <main class="chat-panel">
+      <header class="chat-header">
+        <div id="selected-order-info">
+          <strong>No order selected</strong>
+        </div>
+        <button id="clear-chat-btn" type="button" class="btn-secondary">Clear Chat</button>
+      </header>
+
+      <section id="order-details" class="order-details hidden"></section>
+
+      <section id="chat-messages" class="chat-messages">
+        <div class="message system">Select an order on the left and ask a question below.</div>
+      </section>
+
+      <form id="chat-form" class="chat-form">
+        <input
+          id="message-input"
+          type="text"
+          placeholder="Ask about delivery, tracking, or status..."
+          autocomplete="off"
+          required
+        />
+        <button id="send-btn" type="submit" class="btn-primary">Send</button>
+      </form>
+    </main>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

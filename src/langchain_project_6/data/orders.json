@@ -1,0 +1,39 @@
+
+[
+  {
+    "order_id": "ORD101",
+    "product_name": "Wireless Headphones",
+    "status": "Delayed",
+    "order_date": "2026-12-10",
+    "expected_delivery": "2026-12-19",
+    "tracking_id": "TRK10001",
+    "message": "Delivery delayed due to heavy rainfall in the destination area."
+  },
+  {
+    "order_id": "ORD102",
+    "product_name": "Mechanical Keyboard",
+    "status": "Delivered",
+    "order_date": "2026-12-08",
+    "expected_delivery": "2026-12-12",
+    "tracking_id": "TRK10002",
+    "message": "Package successfully delivered."
+  },
+  {
+    "order_id": "ORD103",
+    "product_name": "Gaming Mouse",
+    "status": "Processing",
+    "order_date": "2026-12-15",
+    "expected_delivery": null,
+    "tracking_id": null,
+    "message": "Payment verification is pending."
+  },
+  {
+    "order_id": "ORD104",
+    "product_name": "USB-C Monitor",
+    "status": "Cancelled",
+    "order_date": "2026-12-05",
+    "expected_delivery": null,
+    "tracking_id": null,
+    "message": "Order cancelled because the product became unavailable."
+  }
+]

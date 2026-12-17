@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+jinja2
+python-dotenv
+pydantic
+pydantic-settings
+langchain
+langchain-google-genai
+langsmith
+httpx
+pytest
